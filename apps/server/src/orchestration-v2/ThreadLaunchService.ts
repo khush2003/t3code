@@ -5,6 +5,7 @@ import * as TerminalManager from "../terminal/Manager.ts";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import type { ThreadToolOverrides } from "@t3tools/contracts/agentTools";
 import {
+  type AnimaName,
   CommandId,
   ProjectId,
   ThreadId,
@@ -80,6 +81,7 @@ import * as Orchestrator from "./Orchestrator.ts";
 import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
 import { randomUuidV4 } from "@t3tools/provider-core/server/randomUuid";
 import { DispatchModeLimit } from "./DispatchModeLimit.ts";
+import * as ThreadAnimaWake from "./ThreadAnimaWake.ts";
 import * as ThreadManagement from "./ThreadManagementService.ts";
 import { isWithinRoot } from "../workspace/KnownWorkspaces.ts";
 import * as TaskFolders from "../workspace/TaskFolders.ts";
@@ -137,6 +139,7 @@ export interface ThreadLaunchInput {
   readonly group?: ThreadGroup;
   /** Starts a new thread as a captain. */
   readonly captain?: boolean;
+  readonly animaName?: AnimaName | null | undefined;
   readonly workspaceStrategy: ThreadLaunchWorkspaceStrategy;
   readonly initialMessage?: ThreadLaunchInitialMessage;
   readonly importedNativeThread?: {
@@ -167,6 +170,7 @@ type PreparationInput = Pick<
   | "initialMessage"
   | "linkOrigin"
   | "projectCheckStartedAt"
+  | "animaName"
 > & {
   readonly reusedWorktree?: { readonly baseRef: string };
   /** This launch just made the thread's Scratch folder, so it holds no repository yet. */
@@ -406,6 +410,7 @@ const make = Effect.gen(function* () {
   const ids = yield* IdAllocator.IdAllocatorV2;
   const threads = yield* ThreadManagement.ThreadManagementService;
   const eventSink = yield* EventSink.EventSinkV2;
+  const animaWake = yield* ThreadAnimaWake.ThreadAnimaWake;
   const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
   const taskFolders = yield* TaskFolders.TaskFolders;
   const projections = yield* ProjectionStore.ProjectionStoreV2;
@@ -769,12 +774,16 @@ const make = Effect.gen(function* () {
     // Stop background renames before forgetting worktrees; completed renames record them again.
     let branchRename: Fiber.Fiber<unknown> | null = null;
     let stopBranchName: Effect.Effect<void> = Effect.void;
+    const animaName = input.animaName ?? null;
+    const animaStages = animaName === null ? [] : (["anima"] as const);
     if (input.workspaceStrategy.type === "worktree") {
       yield* setupTracker.begin({
         threadId,
         branch: input.workspaceStrategy.branch ?? null,
         baseRef: input.workspaceStrategy.baseRef,
-        stages: WORKTREE_SETUP_STAGE_ORDER,
+        stages: WORKTREE_SETUP_STAGE_ORDER.filter(
+          (stage) => stage !== "anima" || animaName !== null,
+        ),
         ...(input.projectCheckStartedAt && { projectCheckStartedAt: input.projectCheckStartedAt }),
         fiber: yield* Effect.fiber,
       });
@@ -783,7 +792,15 @@ const make = Effect.gen(function* () {
         threadId,
         branch: input.workspaceStrategy.branch ?? null,
         baseRef: reused.baseRef,
-        stages: ["setup-script", "agent"],
+        stages: ["setup-script", ...animaStages, "agent"],
+        fiber: yield* Effect.fiber,
+      });
+    } else if (animaName !== null) {
+      yield* setupTracker.begin({
+        threadId,
+        branch: input.workspaceStrategy.branch ?? null,
+        baseRef: null,
+        stages: ["anima", "agent"],
         fiber: yield* Effect.fiber,
       });
     }
@@ -1377,6 +1394,22 @@ const make = Effect.gen(function* () {
       } else {
         yield* setupTracker.stageStatus(threadId, "setup-script", "skipped");
       }
+      if (animaName !== null) {
+        yield* setupTracker.stageStatus(threadId, "anima", "running");
+        const outcome = yield* animaWake.prepare({
+          threadId,
+          name: animaName,
+          cwd: worktreePath ?? project.workspaceRoot,
+        });
+        yield* outcome.status === "woke"
+          ? setupTracker.stageStatus(threadId, "anima", "done", outcome.detail)
+          : setupTracker.stageStatus(
+              threadId,
+              "anima",
+              "warning",
+              "Wake failed; starting without it",
+            );
+      }
       // The agent must start on the branch name the thread will show.
       if (branchRename !== null) yield* Fiber.join(branchRename);
       yield* setupTracker.markUncancellable(threadId);
@@ -1789,6 +1822,7 @@ const make = Effect.gen(function* () {
               commandId: input.commandId,
               threadId: candidateThreadId,
               expectedEmpty: true,
+              ...(input.animaName === undefined ? {} : { animaName: input.animaName }),
             })
           : threads.dispatch({
               type: "thread.create",
@@ -1808,6 +1842,7 @@ const make = Effect.gen(function* () {
               ...(input.toolOverrides === undefined ? {} : { toolOverrides: input.toolOverrides }),
               ...(input.group === undefined ? {} : { group: input.group }),
               ...(input.captain === true ? { captain: true } : {}),
+              ...(input.animaName == null ? {} : { animaName: input.animaName }),
               ...(input.importedNativeThread === undefined
                 ? {}
                 : { importedNativeThread: input.importedNativeThread }),
@@ -2120,6 +2155,7 @@ const make = Effect.gen(function* () {
       {
         commandId: input.commandId,
         projectId: thread.projectId,
+        ...(thread.animaName == null ? {} : { animaName: thread.animaName }),
         workspaceStrategy: reuse?.strategy ?? workspacePreparation,
         ...(thread.linkOrigin === undefined ? {} : { linkOrigin: thread.linkOrigin }),
         ...askedByAgent(thread, message),
