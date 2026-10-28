@@ -991,6 +991,8 @@ function summaryActionPriority(action: ToolGroupAction | T3McpToolSummaryAction)
     case "widget-delete":
     case "mcp-server-update":
     case "mcp-server-remove":
+    case "anima-policy":
+    case "anima-attach":
     case "attachment-prepare":
     case "attachment-discard":
     case "attachment-send":

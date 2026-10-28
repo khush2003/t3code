@@ -2,6 +2,7 @@ import { msg } from "gt-i18n";
 import { translatableMessage } from "../errors/translatable.ts";
 import { remapComposerContextAttachments } from "@t3tools/shared/composerContextReferences";
 import type { ThreadToolOverrides } from "@t3tools/contracts/agentTools";
+import type { AnimaName } from "@t3tools/contracts/anima";
 import {
   CommandId,
   CheckpointId,
@@ -160,6 +161,8 @@ export interface UpdateThreadMetadataInput extends ThreadCommandInput {
   readonly worktreePath?: string | null;
   readonly regenerateTitle?: boolean;
   readonly linkedPullRequest?: ThreadLinkedPullRequest | null;
+  /** Set or clear (null) the active anima. */
+  readonly animaName?: AnimaName | null;
   readonly expectedEmpty?: boolean;
 }
 
@@ -190,6 +193,7 @@ interface StartThreadBootstrap {
     readonly interactionMode: ProviderInteractionMode;
     readonly branch: string | null;
     readonly worktreePath: string | null;
+    readonly animaName?: AnimaName | null;
     readonly createdAt: string;
     /** The group the new thread starts in. */
     readonly group?: ThreadGroup;
@@ -201,6 +205,7 @@ interface StartThreadBootstrap {
   readonly existingThread?: {
     readonly projectId: ProjectId;
     readonly title: string;
+    readonly animaName?: AnimaName | null;
   };
   readonly prepareWorktree?: {
     readonly requireWorktree?: boolean;
@@ -810,6 +815,7 @@ export const updateThreadMetadata = Effect.fn("EnvironmentCommands.updateThreadM
       input.worktreePath !== undefined ||
       input.regenerateTitle !== undefined ||
       input.linkedPullRequest !== undefined ||
+      input.animaName !== undefined ||
       input.limitRecovery !== undefined
     ) {
       result = yield* dispatch({
@@ -820,6 +826,7 @@ export const updateThreadMetadata = Effect.fn("EnvironmentCommands.updateThreadM
         ...(input.title === undefined ? {} : { title: input.title }),
         ...(input.branch === undefined ? {} : { branch: input.branch }),
         ...(input.worktreePath === undefined ? {} : { worktreePath: input.worktreePath }),
+        ...(input.animaName === undefined ? {} : { animaName: input.animaName }),
         ...(input.expectedEmpty === true ? { expectedEmpty: true } : {}),
         ...(input.regenerateTitle === undefined ? {} : { regenerateTitle: input.regenerateTitle }),
         ...(input.linkedPullRequest === undefined
@@ -914,6 +921,7 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
       (existingThread !== undefined && input.modelSelection !== undefined
         ? { ...existingThread, modelSelection: input.modelSelection }
         : (yield* getProjection(input.threadId, { fields: [] })).thread);
+    const animaName = thread.animaName;
     const workspaceStrategy =
       prepareWorktree !== undefined
         ? {
@@ -955,6 +963,7 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
       modelSelection: input.modelSelection ?? thread.modelSelection,
       runtimeMode: input.runtimeMode,
       interactionMode: input.interactionMode,
+      ...(animaName == null ? {} : { animaName }),
       workspaceStrategy,
       ...(bootstrap?.group === undefined ? {} : { group: bootstrap.group }),
       initialMessage: {

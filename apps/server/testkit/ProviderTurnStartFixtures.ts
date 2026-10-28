@@ -19,6 +19,7 @@ import * as EventStore from "../src/orchestration-v2/EventStore.ts";
 import * as LegacyV1ThreadImporter from "../src/orchestration-v2/legacy/LegacyV1ThreadImporter.ts";
 import * as ProjectionStore from "../src/orchestration-v2/ProjectionStore.ts";
 import * as ProjectStore from "../src/orchestration-v2/ProjectStore.ts";
+import * as ThreadAnimaWake from "../src/orchestration-v2/ThreadAnimaWake.ts";
 import * as ThreadCommandExecutor from "../src/orchestration-v2/ThreadCommandExecutor.ts";
 import * as ThreadViewers from "../src/orchestration-v2/ThreadViewers.ts";
 import * as TurnItemPositionStore from "../src/orchestration-v2/TurnItemPositionStore.ts";
@@ -55,6 +56,15 @@ const layerNoScriptRunner = Layer.succeed(
   ProjectSetupScriptRunner.ProjectSetupScriptRunner,
   ProjectSetupScriptRunner.ProjectSetupScriptRunner.of({
     runForThread: () => Effect.succeed({ status: "no-script" as const }),
+  }),
+);
+
+const layerNoAnimaWake = Layer.succeed(
+  ThreadAnimaWake.ThreadAnimaWake,
+  ThreadAnimaWake.ThreadAnimaWake.of({
+    prepare: () => Effect.succeed({ status: "failed" as const }),
+    take: () => Effect.succeed({ status: "failed" as const }),
+    refresh: () => Effect.succeed(""),
   }),
 );
 
@@ -242,6 +252,7 @@ export const layerNoTaskFolders = isolateMemoMap(
 export const layer = Layer.mergeAll(
   BackgroundCompactionService.layer,
   layerNoScriptRunner,
+  layerNoAnimaWake,
   isolateMemoMap(
     Layer.unwrap(
       Effect.sync(() => {
