@@ -1,3 +1,4 @@
+import type { AnimaName } from "@t3tools/contracts/anima";
 import { CommandId, MessageId, ThreadId, type ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
 import type { OrchestrationMessageContext } from "@t3tools/contracts/composerContext";
@@ -34,6 +35,7 @@ export interface ProjectThreadStartTurnSpec {
   readonly startFromOrigin: boolean;
   /** Tracked repositories a new worktree takes, by path; absent leaves the choice to the server. */
   readonly worktreeRepositories?: ReadonlyArray<string>;
+  readonly animaName?: AnimaName;
 }
 
 export function buildProjectThreadStartTurnInput(
@@ -69,6 +71,7 @@ export function buildProjectThreadStartTurnInput(
         interactionMode: spec.interactionMode,
         branch: spec.branch,
         worktreePath: isWorktree ? null : spec.worktreePath,
+        ...(spec.animaName === undefined ? {} : { animaName: spec.animaName }),
         createdAt: spec.createdAt,
       },
       ...(isWorktree

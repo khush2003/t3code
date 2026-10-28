@@ -148,6 +148,10 @@ import { SettingsUsageSourceRouteScreen } from "./features/settings/SettingsUsag
 import { SettingsToolsServerRouteScreen } from "./features/settings/SettingsToolsServerRouteScreen";
 import { SettingsToolsRouteScreen } from "./features/settings/SettingsToolsRouteScreen";
 import {
+  SettingsAnimaDetailRouteScreen,
+  SettingsAnimasRouteScreen,
+} from "./features/settings/SettingsAnimasRouteScreen";
+import {
   ScheduledTaskModelPickerRouteScreen,
   ScheduledTaskBranchPickerRouteScreen,
   ScheduledTaskThreadPickerRouteScreen,
@@ -486,6 +490,15 @@ const SETTINGS_SCREENS = {
       ...settingsPage(),
       headerTitleStyle: { fontSize: 16, fontWeight: "800" },
     },
+  }),
+  SettingsAnimas: createNativeStackScreen({
+    screen: SettingsAnimasRouteScreen,
+    linking: "settings/animas",
+    options: { ...SETTINGS_PAGE_OPTIONS, title: "Animas" },
+  }),
+  SettingsAnimaDetail: createNativeStackScreen({
+    screen: SettingsAnimaDetailRouteScreen,
+    options: { ...SETTINGS_PAGE_OPTIONS, title: "Anima" },
   }),
   SettingsScheduledTaskNew: createNativeStackScreen({
     screen: SettingsScheduledTaskNewRouteScreen,

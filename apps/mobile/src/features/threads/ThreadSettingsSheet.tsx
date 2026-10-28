@@ -19,6 +19,7 @@ import {
   resolveModelFavoriteSlug,
   resolveModelPreferences,
 } from "@t3tools/shared/serverSettings";
+import type { AnimaName } from "@t3tools/contracts/anima";
 import type { LegendListRenderItemProps } from "@legendapp/list/react-native";
 import { RegistryContext, useAtomMount, useAtomValue } from "@effect/atom-react";
 import { AnimatedLegendList } from "@legendapp/list/reanimated";
@@ -105,6 +106,13 @@ import { useBarOverlap, useSearchToolbarInset } from "../../components/ui/useBar
 import type { AppBarSearch } from "../../components/ui/AppBar";
 import { ModelRow } from "./ThreadSettingsRows";
 import {
+  ThreadAnimaContent,
+  ThreadSettingsAnimaRow,
+  type ThreadSettingsAnima,
+} from "./ThreadAnimaSettings";
+import { describeAnimaError } from "../../state/anima";
+import { threadEnvironment } from "../../state/threads";
+import {
   compatibleRuntimeModeForChoices,
   runtimeModeChoicesForSupportedModes,
   withManagedRuntimeModeLimits,
@@ -123,6 +131,10 @@ import {
 } from "./thread-settings-sheet-state";
 import { formatProviderUpdateRequiredNotice } from "@t3tools/client-runtime/providerUpdateRequiredModels";
 import type { MessageResolver } from "../../i18n/messages";
+import {
+  isAtomCommandInterrupted,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
 
 /** Keep measured size changes stable; let catalog mutations return underflowing filtered lists to the top. */
 const THREAD_SETTINGS_MAINTAIN_VISIBLE_CONTENT_POSITION = {
@@ -286,6 +298,11 @@ function SwitchRow(props: {
   );
 }
 
+type ThreadSettingsPickerRoutes = {
+  ThreadSettingsModels: undefined;
+  ThreadSettingsAnima: undefined;
+};
+
 type ThreadSettingsSessionProps = {
   readonly environmentId: EnvironmentId | null;
   readonly projectId: ProjectId | null;
@@ -302,6 +319,7 @@ type ThreadSettingsSessionProps = {
   readonly onUpdateOptionSelections: (selections: ReadonlyArray<ProviderOptionSelection>) => void;
   readonly runtimeMode: RuntimeMode;
   readonly onUpdateRuntimeMode: (mode: RuntimeMode) => void;
+  readonly anima?: ThreadSettingsAnima;
 };
 
 /** The composer draft the sheet edits: the thread's own, or a queued message being edited. */
@@ -319,6 +337,7 @@ type ThreadSettingsSessionValue = {
   readonly favoritesLoaded: boolean;
   readonly toggleFavorite: (option: ModelOption) => void;
   readonly runtimeMode: RuntimeMode;
+  readonly anima: ThreadSettingsAnima | undefined;
   readonly runtimeModeChoices: ReadonlyArray<RuntimeModeChoice>;
   readonly onUpdateRuntimeMode: (mode: RuntimeMode) => void;
   readonly displayedDescriptors: ReadonlyArray<ProviderOptionDescriptor>;
@@ -582,6 +601,7 @@ function ThreadSettingsSessionProvider(
     ...(providerInstanceId ? { providerInstanceId } : {}),
     providerGroups,
     runtimeMode: compatibleRuntimeMode,
+    anima: props.anima,
     runtimeModeChoices,
     onUpdateRuntimeMode: props.onUpdateRuntimeMode,
     displayedDescriptors,
@@ -819,6 +839,7 @@ function ThreadSettingsOptionsItem(props: {
   const gt = useGT();
   const m = useMessages();
   const session = useThreadSettingsSession();
+  const navigation = useNavigation<NativeStackNavigationProp<ThreadSettingsPickerRoutes>>();
   const configs = useAtomValue(environmentServerConfigsAtom);
   const selectedProvider = session.environmentId
     ? (configs
@@ -909,6 +930,14 @@ function ThreadSettingsOptionsItem(props: {
             </Animated.View>
           );
         })}
+        {session.anima ? (
+          <Animated.View layout={THREAD_SETTINGS_OPTIONS_LAYOUT_TRANSITION}>
+            <ThreadSettingsAnimaRow
+              anima={session.anima}
+              onPress={() => navigation.navigate("ThreadSettingsAnima")}
+            />
+          </Animated.View>
+        ) : null}
         <Animated.View layout={THREAD_SETTINGS_OPTIONS_LAYOUT_TRANSITION}>
           <OptionMenu
             isLast
@@ -1222,7 +1251,7 @@ function ThreadSettingsMainContent(props: {
   );
 }
 
-const ThreadSettingsPickerStack = createNativeStackNavigator<{ ThreadSettingsModels: undefined }>();
+const ThreadSettingsPickerStack = createNativeStackNavigator<ThreadSettingsPickerRoutes>();
 
 function ThreadSettingsModelsScreen() {
   const gt = useGT();
@@ -1258,6 +1287,34 @@ function ThreadSettingsModelsScreen() {
   );
 }
 
+function ThreadSettingsAnimaScreen() {
+  const session = useThreadSettingsSession();
+  const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
+  return (
+    <>
+      <AppBar title="Anima" onBack={() => navigation.goBack()} />
+      <ScreenContent surface="screen">
+        <ScrollView
+          className="flex-1"
+          style={READABLE_WIDTH_STYLE}
+          contentContainerStyle={{
+            paddingBottom: insets.bottom + 12,
+            paddingHorizontal: 16,
+            paddingTop: 16,
+          }}
+          contentInsetAdjustmentBehavior="automatic"
+          showsVerticalScrollIndicator={false}
+        >
+          {session.anima ? (
+            <ThreadAnimaContent anima={session.anima} onSelected={() => navigation.goBack()} />
+          ) : null}
+        </ScrollView>
+      </ScreenContent>
+    </>
+  );
+}
+
 export function ThreadSettingsPickerScreen(props: ThreadSettingsSessionProps) {
   const screenOptions = useSheetStackOptions();
   return (
@@ -1270,6 +1327,11 @@ export function ThreadSettingsPickerScreen(props: ThreadSettingsSessionProps) {
           name="ThreadSettingsModels"
           component={ThreadSettingsModelsScreen}
           options={{ headerBackVisible: false, title: "" }}
+        />
+        <ThreadSettingsPickerStack.Screen
+          name="ThreadSettingsAnima"
+          component={ThreadSettingsAnimaScreen}
+          options={{ title: "" }}
         />
       </ThreadSettingsPickerStack.Navigator>
     </ThreadSettingsSessionProvider>
@@ -1295,6 +1357,7 @@ export function ExistingThreadSettingsRouteScreen({
   const draftSettings = useComposerDraftSettings(draftKey);
   const threadDraftSettings = useComposerDraftSettings(threadKey);
   const prompt = useComposerDraft(draftKey).text;
+  const updateMetadata = useAtomCommand(threadEnvironment.updateMetadata, { reportFailure: false });
 
   if (!selectedThread) {
     return <View className="flex-1 bg-sheet" />;
@@ -1319,6 +1382,19 @@ export function ExistingThreadSettingsRouteScreen({
   );
   const updateModelSelection = (selection: ModelSelection) =>
     selectThreadModel(route.params, selection, m);
+  const currentAnima = selectedThread.animaName ?? null;
+  const changeAnima = async (animaName: AnimaName | null) => {
+    const result = await updateMetadata({
+      environmentId: selectedThread.environmentId,
+      input: { threadId: selectedThread.id, animaName },
+    });
+    if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+      Dialog.alert(
+        "Could not change the anima",
+        describeAnimaError(squashAtomCommandFailure(result)),
+      );
+    }
+  };
 
   return (
     <ThreadSettingsPickerScreen
@@ -1344,6 +1420,13 @@ export function ExistingThreadSettingsRouteScreen({
       }}
       runtimeMode={threadDraftSettings.runtimeMode ?? selectedThread.runtimeMode}
       onUpdateRuntimeMode={(runtimeMode) => updateComposerDraftSettings(threadKey, { runtimeMode })}
+      anima={{
+        environmentId: selectedThread.environmentId,
+        current: currentAnima,
+        locked: currentAnima !== null && selectedThread.animaWokenAt != null,
+        threadId: selectedThread.id,
+        onChange: (animaName) => void changeAnima(animaName),
+      }}
       onClose={() => navigation.goBack()}
     />
   );
@@ -1367,6 +1450,17 @@ export function NewTaskThreadSettingsRouteScreen() {
       onUpdateOptionSelections={flow.setSelectedModelOptions}
       runtimeMode={flow.runtimeMode}
       onUpdateRuntimeMode={flow.setRuntimeMode}
+      {...(flow.selectedEnvironmentId
+        ? {
+            anima: {
+              environmentId: flow.selectedEnvironmentId,
+              current: flow.animaName,
+              locked: false,
+              threadId: null,
+              onChange: flow.setAnimaName,
+            },
+          }
+        : {})}
       onClose={() => navigation.goBack()}
     />
   );

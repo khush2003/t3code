@@ -1287,6 +1287,7 @@ export function createThreadOutboxDelivery(): {
           ...(workspace.repositories === undefined
             ? {}
             : { worktreeRepositories: workspace.repositories }),
+          ...(creation.animaName === undefined ? {} : { animaName: creation.animaName }),
         },
         m,
       ),
