@@ -1422,6 +1422,7 @@ function ThreadRouteContent(
           branch: null,
           worktreePath: null,
           startFromOrigin: false,
+          ...(selectedThread.animaName ? { animaName: selectedThread.animaName } : {}),
         },
         m,
       ),
