@@ -35,6 +35,7 @@ function dispatchWasNotAccepted(
     case "OrchestratorProviderSelectionBusyError":
     case "OrchestratorRuntimeModeAboveCeilingError":
     case "OrchestratorSteerBlockedByQuestionError":
+    case "OrchestratorThreadAnimaLockedError":
     case "ThreadManagementProviderInstanceDisabledError":
     case "ThreadManagementWorktreeRestoreError":
       return true;

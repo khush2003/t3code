@@ -72,6 +72,7 @@ import {
   layerTaskFoldersWithGit,
   type TaskFoldersTestState,
 } from "../workspace/TaskFolders.testkit.ts";
+import * as ThreadAnimaWake from "./ThreadAnimaWake.ts";
 import * as ThreadLaunch from "./ThreadLaunchService.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as ThreadManagement from "./ThreadManagementService.ts";
@@ -206,8 +207,12 @@ function makeHarness(options: HarnessOptions = {}) {
   const generateThreadTitle = vi.fn(
     options.generateTitle ?? (() => Effect.succeed({ title: "Generated title" })),
   );
+  const prepareAnimaWake = vi.fn<ThreadAnimaWake.ThreadAnimaWake["Service"]["prepare"]>(() =>
+    Effect.succeed({ status: "woke", context: "wake", detail: "12 lines of identity context" }),
+  );
   const layerExternalServices = Layer.mergeAll(
     WorktreeSetupTracker.layer,
+    Layer.mock(ThreadAnimaWake.ThreadAnimaWake)({ prepare: prepareAnimaWake }),
     Layer.mock(ProjectCloneTracker.ProjectCloneTracker)({ get: () => Effect.succeed(null) }),
     Layer.mock(TerminalManager.TerminalManager)({ close: closeTerminal }),
     Layer.mock(CheckpointStore.CheckpointStore)({
@@ -357,7 +362,23 @@ function makeHarness(options: HarnessOptions = {}) {
     generateThreadTitle,
     runSetup,
     closeTerminal,
+    prepareAnimaWake,
   };
+}
+
+function waitUntil<E, R>(predicate: () => Effect.Effect<boolean, E, R>): Effect.Effect<void, E, R> {
+  return Effect.gen(function* () {
+    for (let attempt = 0; attempt < 200; attempt += 1) {
+      if (yield* predicate()) return;
+      yield* Effect.promise(
+        () =>
+          new Promise<void>((resolve) => {
+            setImmediate(resolve);
+          }),
+      );
+    }
+    assert.fail("Condition was not reached before timeout.");
+  });
 }
 
 function launchInput(input: {
@@ -365,8 +386,10 @@ function launchInput(input: {
   readonly thread: string;
   readonly message?: string;
   readonly workspace?: ThreadLaunch.ThreadLaunchWorkspaceStrategy;
+  readonly animaName?: string;
 }) {
   return {
+    ...(input.animaName === undefined ? {} : { animaName: input.animaName }),
     commandId: CommandId.make(input.command),
     threadId: ThreadId.make(input.thread),
     projectId,
@@ -752,6 +775,70 @@ it.effect("provisions independent launches concurrently instead of behind a glob
       yield* Deferred.await(bothEntered);
       assert.equal(yield* Ref.get(setupCount), 2);
       yield* Deferred.succeed(allowSetup, undefined);
+    }).pipe(Effect.provide(harness.layer));
+  }),
+);
+
+it.effect("wakes the anima on a root launch and shows it in the setup card", () =>
+  Effect.gen(function* () {
+    const harness = makeHarness({});
+    yield* Effect.gen(function* () {
+      const launches = yield* ThreadLaunch.ThreadLaunchService;
+      const outbox = yield* EffectOutbox.EffectOutboxV2;
+      const threads = yield* ThreadManagement.ThreadManagementService;
+      const tracker = yield* WorktreeSetupTracker.WorktreeSetupTracker;
+      const launched = yield* launches.launch(
+        launchInput({
+          command: "command:launch:anima",
+          thread: "thread:launch:anima",
+          message: "Hello",
+          animaName: "iris",
+        }),
+      );
+      yield* waitUntil(() =>
+        outbox
+          .listByCommandId(CommandId.make("command:launch:anima:release"))
+          .pipe(Effect.map((effects) => effects.length === 1)),
+      );
+      const projection = yield* threads.getThreadProjection(launched.threadId);
+      assert.equal(projection.thread.animaName, "iris");
+      assert.equal(harness.prepareAnimaWake.mock.calls[0]?.[0].name, "iris");
+      const snapshot = yield* tracker.get(launched.threadId);
+      assert.deepEqual(
+        snapshot?.stages.map((stage) => [stage.id, stage.status]),
+        [
+          ["anima", "done"],
+          ["agent", "done"],
+        ],
+      );
+    }).pipe(Effect.provide(harness.layer));
+  }),
+);
+
+it.effect("continues a launch whose anima wake failed and marks the stage as a warning", () =>
+  Effect.gen(function* () {
+    const harness = makeHarness({});
+    harness.prepareAnimaWake.mockImplementation(() => Effect.succeed({ status: "failed" }));
+    yield* Effect.gen(function* () {
+      const launches = yield* ThreadLaunch.ThreadLaunchService;
+      const outbox = yield* EffectOutbox.EffectOutboxV2;
+      const tracker = yield* WorktreeSetupTracker.WorktreeSetupTracker;
+      const launched = yield* launches.launch(
+        launchInput({
+          command: "command:launch:anima-failed",
+          thread: "thread:launch:anima-failed",
+          message: "Hello",
+          animaName: "iris",
+        }),
+      );
+      yield* waitUntil(() =>
+        outbox
+          .listByCommandId(CommandId.make("command:launch:anima-failed:release"))
+          .pipe(Effect.map((effects) => effects.length === 1)),
+      );
+      const snapshot = yield* tracker.get(launched.threadId);
+      assert.equal(snapshot?.phase, "done");
+      assert.equal(snapshot?.stages[0]?.status, "warning");
     }).pipe(Effect.provide(harness.layer));
   }),
 );

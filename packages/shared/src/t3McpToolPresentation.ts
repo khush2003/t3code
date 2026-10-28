@@ -60,6 +60,10 @@ export type T3McpToolSummaryAction =
   | "mcp-server-list"
   | "mcp-server-update"
   | "mcp-server-remove"
+  | "anima-list"
+  | "anima-read"
+  | "anima-policy"
+  | "anima-attach"
   | "attachment-prepare"
   | "attachment-discard"
   | "attachment-send"
@@ -446,6 +450,13 @@ const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
   t3_mcp_server_update: tool(
     ["Set up", "Setting up", "Set up", "an MCP server"],
     "mcp-server-update",
+  ),
+  t3_anima_list: tool(["List", "Listing", "Listed", "animas"], "anima-list"),
+  t3_anima_read: tool(["Read", "Reading", "Read", "an anima"], "anima-read"),
+  t3_anima_policy: tool(["Update", "Updating", "Updated", "an anima policy"], "anima-policy"),
+  t3_anima_attach: tool(
+    ["Attach", "Attaching", "Attached", "an anima to a project"],
+    "anima-attach",
   ),
   t3_thread_launch: tool(["Launch", "Launching", "Launched", "a project thread"], "thread-create"),
   t3_thread_import: tool(
