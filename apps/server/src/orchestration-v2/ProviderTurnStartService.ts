@@ -108,6 +108,7 @@ import {
 import * as RunExecutionService from "./RunExecutionService.ts";
 import * as RuntimePolicy from "./RuntimePolicy.ts";
 import * as TurnItemPositionStore from "./TurnItemPositionStore.ts";
+import * as ThreadAnimaWake from "./ThreadAnimaWake.ts";
 import {
   isRestartNoteContinuation,
   pendingRestartCancelledBackgroundWork,
@@ -435,6 +436,8 @@ export interface ProviderTurnStartServiceV2Shape {
     readonly runId: RunId;
     readonly willRetry?: boolean;
     readonly launchSlot?: DelegateLaunches.LaunchSlot | undefined;
+    /** Persists the anima lock once the wake has been delivered in an accepted turn. */
+    readonly recordAnimaWake?: Effect.Effect<void>;
   }) => Effect.Effect<void, ProviderTurnStartError>;
   readonly failStartingRun: (input: {
     readonly threadId: ThreadId;
@@ -474,6 +477,7 @@ export const layer: Layer.Layer<
   | TurnItemPositionStore.TurnItemPositionStoreV2
   | TaskFolders.TaskFolders
   | ThreadWorktreeRestore
+  | ThreadAnimaWake.ThreadAnimaWake
 > = Layer.effect(
   ProviderTurnStartServiceV2,
   Effect.gen(function* () {
@@ -499,6 +503,7 @@ export const layer: Layer.Layer<
     const turnItemPositions = yield* TurnItemPositionStore.TurnItemPositionStoreV2;
     const backgroundCompactions = yield* BackgroundCompactionService.BackgroundCompactions;
     const serverSettings = yield* ServerSettings.ServerSettingsService;
+    const animaWake = yield* ThreadAnimaWake.ThreadAnimaWake;
 
     // Build draining callbacks outside startup scope so they cannot retain full thread history.
     const makeRunControls = (input: {
@@ -950,6 +955,7 @@ export const layer: Layer.Layer<
         readonly threadId: ThreadId;
         readonly runId: RunId;
         readonly willRetry?: boolean;
+        readonly recordAnimaWake?: Effect.Effect<void>;
       },
       captureStartingRun: (run: OrchestrationV2Run) => void,
       admissionValid: Effect.Effect<boolean> | undefined,
@@ -1968,6 +1974,25 @@ export const layer: Layer.Layer<
       ]
         .filter((part) => part !== "")
         .join("\n\n");
+      // An anima is woken on the first turn after it is chosen, whatever the thread's history;
+      // `animaWokenAt` then locks it. A failed wake stays unlocked and retries next turn.
+      const animaName = projection.thread.animaName ?? null;
+      const animaLocked = projection.thread.animaWokenAt != null;
+      const wake =
+        animaName !== null && !animaLocked && resolvedRuntimePolicy.cwd !== null
+          ? yield* animaWake.take({
+              threadId: projection.thread.id,
+              name: animaName,
+              cwd: resolvedRuntimePolicy.cwd,
+            })
+          : null;
+      // Locked threads restate the persona every ~15 minutes.
+      const wakeContext =
+        wake?.status === "woke"
+          ? wake.context
+          : animaName !== null && animaLocked
+            ? yield* animaWake.refresh({ threadId: projection.thread.id, name: animaName })
+            : "";
       const tokenCap = yield* handoffTokenCapConfig.pipe(
         Effect.orElseSucceed(() => DEFAULT_HANDOFF_TOKEN_CAP),
       );
@@ -2119,7 +2144,9 @@ export const layer: Layer.Layer<
             return handoffBudget({
               tokenCap,
               modelContextWindow,
-              userText: turnContext === "" ? userText : `${turnContext}\n\n${userText}`,
+              userText: [wakeContext, turnContext, userText]
+                .filter((part) => part !== "")
+                .join("\n\n"),
               attachments: promptAttachments,
               providerThread: budgetProviderThread,
               nativeContextEstimate:
@@ -3213,7 +3240,12 @@ export const layer: Layer.Layer<
             ),
             ...(pendingSideChatHandoff === undefined ? [] : [pendingSideChatHandoff]),
           ];
-          const context = [delivery.context, sideChatContext, turnContext]
+          const context = [
+            compact ? "" : wakeContext,
+            delivery.context,
+            sideChatContext,
+            turnContext,
+          ]
             .filter((part) => part !== "")
             .join("\n\n");
           const { restartContinuationOfRunId: _resumedRunId, ...promptedInput } = turnInput;
@@ -3281,6 +3313,8 @@ export const layer: Layer.Layer<
           yield* inlineDeliveryLock.withPermits(1)(
             Effect.gen(function* () {
               if (promptDroppedOnTerminal) return;
+              if (!compact && wake?.status === "woke" && input.recordAnimaWake !== undefined)
+                yield* input.recordAnimaWake;
               // After provider acceptance, failed delivery bookkeeping must not stop live ingestion.
               const nativeThreadId = targetThread.nativeThreadRef?.nativeId;
               yield* Effect.forEach(
@@ -3444,9 +3478,10 @@ export const layer: Layer.Layer<
               }),
         ),
       );
-      const deliverySession = carriesPendingContext
-        ? makeDeliverySession(session, startWithHandoffs)
-        : session;
+      const deliverySession =
+        carriesPendingContext || wakeContext !== ""
+          ? makeDeliverySession(session, startWithHandoffs)
+          : session;
       return runExecution.startRootRun({
         commandId: CommandId.make(`command:effect:provider-turn.start:${run.id}`),
         appThread: projection.thread,

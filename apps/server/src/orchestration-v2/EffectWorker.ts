@@ -1,4 +1,4 @@
-import { CommandId, type RunId } from "@t3tools/contracts";
+import { CommandId, type RunId, type ThreadId } from "@t3tools/contracts";
 import { causeErrorTag, errorTag } from "@t3tools/shared/observability";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
@@ -125,13 +125,37 @@ export const layerExecutor: Layer.Layer<
     const projectionStore = yield* ProjectionStore.ProjectionStoreV2;
     const projectionMaintenance = yield* ProjectionMaintenance.ProjectionMaintenanceV2;
     const settings = yield* ServerSettings.ServerSettingsService;
+    // One deterministic id per thread: the lock is permanent, so a replayed receipt is a success.
+    const recordAnimaWake = (threadId: ThreadId) =>
+      threads
+        .dispatch({
+          type: "thread.metadata.update",
+          commandId: CommandId.make(`command:anima-wake:${threadId}`),
+          threadId,
+          animaWoken: true,
+        })
+        .pipe(
+          Effect.asVoid,
+          Effect.catchCause((cause) =>
+            Effect.logWarning("Failed to record anima wake; it may be injected once more", {
+              threadId,
+              cause,
+            }),
+          ),
+        );
     const startRun = (
       effect: EffectOutbox.OrchestrationEffectV2,
       runId: RunId,
       willRetry: boolean,
       launchSlot?: LaunchSlot,
     ) =>
-      providerTurnStart.start({ threadId: effect.threadId, runId, willRetry, launchSlot }).pipe(
+      providerTurnStart.start({
+        threadId: effect.threadId,
+        runId,
+        willRetry,
+        launchSlot,
+        recordAnimaWake: recordAnimaWake(effect.threadId),
+      }).pipe(
         Effect.catchCauseIf(
           (cause) => !willRetry && !Cause.hasInterruptsOnly(cause),
           (cause) =>

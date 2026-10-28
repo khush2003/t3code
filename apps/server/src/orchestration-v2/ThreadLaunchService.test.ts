@@ -37,6 +37,7 @@ import {
 import { CodexProviderCapabilities } from "./Adapters/CodexAdapterSupport.ts";
 import * as EffectOutbox from "./EffectOutbox.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
+import * as ThreadAnimaWake from "./ThreadAnimaWake.ts";
 import * as ThreadLaunch from "./ThreadLaunchService.ts";
 import * as ThreadManagement from "./ThreadManagementService.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
@@ -62,6 +63,7 @@ interface LaunchFixtureOptions {
   readonly taskFolders?: Layer.Layer<TaskFolders.TaskFolders>;
   readonly generateBranchName?: TextGeneration.TextGeneration["Service"]["generateBranchName"];
   readonly serverSettings?: Parameters<typeof ServerSettings.layerTest>[0];
+  readonly prepareAnimaWake?: ThreadAnimaWake.ThreadAnimaWake["Service"]["prepare"];
 }
 
 const makeLaunchFixture = (options: LaunchFixtureOptions) => {
@@ -83,13 +85,23 @@ const makeLaunchFixture = (options: LaunchFixtureOptions) => {
   } as const;
 
   const setupCalls: Array<ProjectSetupScriptRunner.ProjectSetupScriptRunnerInput> = [];
+  const animaWakeCalls: Array<ThreadAnimaWake.ThreadAnimaWakeInput> = [];
+  const layerAnimaWake = Layer.mock(ThreadAnimaWake.ThreadAnimaWake)({
+    prepare: (input) => {
+      animaWakeCalls.push(input);
+      return (
+        options.prepareAnimaWake?.(input) ??
+        Effect.succeed({ status: "woke", context: "wake", detail: "12 lines of identity context" })
+      );
+    },
+  });
   const base = McpToolkitSupport.makeMcpTestBaseLayer({
     prefix: "t3-launch-test-",
     name: "thread-launch",
     baseDir: options.workspaceRoot,
     adapterRegistry: ProviderAdapterRegistry.layerFromAdapters([codexAdapter]),
     ...(options.serverSettings === undefined ? {} : { settings: options.serverSettings }),
-  });
+  }).pipe(Layer.provideMerge(layerAnimaWake));
   const overrides = Layer.mergeAll(
     Layer.effect(
       ProjectService.ProjectService,
@@ -144,6 +156,7 @@ const makeLaunchFixture = (options: LaunchFixtureOptions) => {
   const layerLaunch = Layer.fresh(ThreadLaunch.layer).pipe(Layer.provideMerge(overrides));
   return {
     setupCalls,
+    animaWakeCalls,
     layer: Layer.merge(layerLaunch, EffectOutbox.layer.pipe(Layer.provide(overrides))),
   };
 };
@@ -192,8 +205,10 @@ function launchInput(options: {
   readonly thread?: string;
   readonly message?: string;
   readonly workspace?: ThreadLaunch.ThreadLaunchInput["workspaceStrategy"];
+  readonly animaName?: string;
 }): ThreadLaunch.ThreadLaunchInput {
   return {
+    ...(options.animaName === undefined ? {} : { animaName: options.animaName }),
     commandId: CommandId.make(options.command),
     ...(options.thread === undefined ? {} : { threadId: ThreadId.make(options.thread) }),
     projectId,
@@ -298,6 +313,52 @@ it.live("bounds concurrent first launches to one thread per command and replays 
       }).pipe(Effect.provide(fixture.layer));
     }),
   ),
+);
+
+it.live("wakes the anima during launch and starts anyway when the wake fails", () =>
+  withGitRepo("launch-anima-", ({ repo }) => {
+    const fixture = makeLaunchFixture({
+      workspaceRoot: repo,
+      prepareAnimaWake: (input) =>
+        Effect.succeed(
+          input.name === "broken"
+            ? { status: "failed" }
+            : { status: "woke", context: "wake", detail: "12 lines of identity context" },
+        ),
+    });
+    return Effect.gen(function* () {
+      const launches = yield* ThreadLaunch.ThreadLaunchService;
+      const threads = yield* ThreadManagement.ThreadManagementService;
+      const tracker = yield* WorktreeSetupTracker.WorktreeSetupTracker;
+      const launchAs = (name: string) =>
+        launches.launch(
+          launchInput({
+            command: `command:launch:anima:${name}`,
+            thread: `thread:launch:anima:${name}`,
+            message: "Hello",
+            animaName: name,
+          }),
+        );
+
+      const woke = yield* launchAs("iris");
+      assert.equal((yield* preparationSettled(woke.threadId)).runs[0]?.status, "starting");
+      const projection = yield* threads.getThreadProjection(woke.threadId);
+      assert.equal(projection.thread.animaName, "iris");
+      assert.equal(fixture.animaWakeCalls[0]?.name, "iris");
+      assert.equal(
+        (yield* tracker.get(woke.threadId))?.stages.find((stage) => stage.id === "anima")?.status,
+        "done",
+      );
+
+      const failed = yield* launchAs("broken");
+      assert.equal((yield* preparationSettled(failed.threadId)).runs[0]?.status, "starting");
+      assert.equal(
+        (yield* tracker.get(failed.threadId))?.stages.find((stage) => stage.id === "anima")
+          ?.status,
+        "warning",
+      );
+    }).pipe(Effect.provide(fixture.layer));
+  }),
 );
 
 it.live(
