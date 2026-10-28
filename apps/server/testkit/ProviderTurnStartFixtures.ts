@@ -8,6 +8,7 @@ import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 
+import * as AnimaRuntime from "../src/anima/AnimaRuntime.ts";
 import * as ServerConfig from "../src/config.ts";
 import * as GitManager from "../src/git/GitManager.ts";
 import * as GitWorkflow from "../src/git/GitWorkflowService.ts";
@@ -67,6 +68,11 @@ const layerNoAnimaWake = Layer.succeed(
     refresh: () => Effect.succeed(""),
   }),
 );
+
+const layerNoAnimaRuntime = Layer.mock(AnimaRuntime.AnimaRuntime)({
+  attach: () => Effect.void,
+  notices: () => Effect.succeed({ text: "", ack: Effect.void }),
+});
 
 const layerEmptyIdentityResolver = Layer.succeed(
   RepositoryIdentityResolver.RepositoryIdentityResolver,
@@ -253,6 +259,7 @@ export const layer = Layer.mergeAll(
   BackgroundCompactionService.layer,
   layerNoScriptRunner,
   layerNoAnimaWake,
+  layerNoAnimaRuntime,
   isolateMemoMap(
     Layer.unwrap(
       Effect.sync(() => {
