@@ -147,6 +147,10 @@
       "types": "./src/linkRequest.ts",
       "default": "./src/linkRequest.ts"
     },
+    "./anima-sync": {
+      "types": "./src/animaSync.ts",
+      "default": "./src/animaSync.ts"
+    },
     "./linked-thread": {
       "types": "./src/linkedThread.ts",
       "default": "./src/linkedThread.ts"
@@ -258,6 +262,10 @@
     "./state/revisionedQuery": {
       "types": "./src/state/revisionedQuery.ts",
       "default": "./src/state/revisionedQuery.ts"
+    },
+    "./state/anima": {
+      "types": "./src/state/anima.ts",
+      "default": "./src/state/anima.ts"
     },
     "./state/auth": {
       "types": "./src/state/auth.ts",

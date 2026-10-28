@@ -55,6 +55,7 @@ import {
   PinIcon,
   PinOffIcon,
   ShieldQuestionIcon,
+  SparklesIcon,
   SquarePenIcon,
   TerminalIcon,
   Undo2Icon,
@@ -1379,6 +1380,20 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   ) : null;
   const showPin =
     props.isPinned && (!sortable?.isDragging || (props.dragOverPinned && props.dropVerb === null));
+  const animaIndicator = thread.animaName ? (
+    <SharedTooltipTrigger
+      render={
+        <span
+          role="img"
+          aria-label={`Anima ${thread.animaName}`}
+          className="inline-flex shrink-0 items-center text-muted-foreground/65"
+        />
+      }
+      label={<>Anima: {thread.animaName}</>}
+    >
+      <SparklesIcon aria-hidden className="size-3 shrink-0" />
+    </SharedTooltipTrigger>
+  ) : null;
   const pinIndicator = showPin ? (
     props.pinningSupported && canOperateThread && !sortable?.isDragging ? (
       <SharedTooltipTrigger
@@ -1630,6 +1645,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         return (
           <>
             {title}
+            {animaIndicator}
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
                 <T>Regenerating title</T>
@@ -1804,6 +1820,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             )}
             {draftIndicator}
             {title}
+            {animaIndicator}
             {multiline ? titleLineItems : null}
             {pinIndicator}
             {hostPressureIcon}
