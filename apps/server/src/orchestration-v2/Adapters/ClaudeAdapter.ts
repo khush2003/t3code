@@ -227,6 +227,8 @@ import { NativeTelemetryClient } from "../../resourceTelemetry/NativeTelemetryCl
 import * as PortScanner from "../../preview/PortScanner.ts";
 import * as ProcessRunner from "../../processRunner.ts";
 import * as ServerSettings from "../../serverSettings.ts";
+import * as AnimaRuntime from "../../anima/AnimaRuntime.ts";
+import type { AnimaToolCall } from "../../anima/AnimaPolicyMatch.ts";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import { spawnAndCollect } from "@t3tools/provider-core/server/snapshotProbe";
 import { signalProcessGroup } from "@t3tools/provider-core/server/processGroup";
@@ -2704,6 +2706,35 @@ const subagentInstructions =
       },
     });
 
+/** A PreToolUse hook that hands each call to the anima runtime, the in-process `anima hook pretool`. */
+export function makeClaudeAnimaHooks(
+  preTool: (call: AnimaToolCall) => Promise<string>,
+): NonNullable<ClaudeQueryOptions["hooks"]> {
+  return {
+    PreToolUse: [
+      {
+        hooks: [
+          async (input) => {
+            if (input.hook_event_name !== "PreToolUse") return {};
+            const toolInput =
+              typeof input.tool_input === "object" &&
+              input.tool_input !== null &&
+              !Array.isArray(input.tool_input)
+                ? (input.tool_input as Readonly<Record<string, unknown>>)
+                : {};
+            const additionalContext = await preTool({ toolName: input.tool_name, toolInput }).catch(
+              () => "",
+            );
+            return additionalContext === ""
+              ? {}
+              : { hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext } };
+          },
+        ],
+      },
+    ],
+  };
+}
+
 export function makeClaudeQueryOptions(input: {
   readonly modelSelection: ModelSelection;
   readonly modelCatalog?: ClaudeModelCatalog;
@@ -2735,6 +2766,7 @@ export function makeClaudeQueryOptions(input: {
   readonly onElicitation?: ClaudeQueryOptions["onElicitation"];
   readonly onStop?: HookCallback;
   readonly supportedDialogKinds?: ClaudeQueryOptions["supportedDialogKinds"];
+  readonly hooks?: ClaudeQueryOptions["hooks"];
   readonly allowDangerouslySkipPermissions?: boolean;
   readonly appendSystemPromptFileText?: string;
   // Flag settings, because a user's settings.json env beats the process env in Claude Code.
@@ -2913,9 +2945,14 @@ export function makeClaudeQueryOptions(input: {
         ...launchAppendSystemPrompt,
       ].join("\n\n"),
     },
-    ...(deviceInstructions || browserInstructions || input.onStop !== undefined
-      ? {
+    ...(input.hooks === undefined &&
+    !deviceInstructions &&
+    !browserInstructions &&
+    input.onStop === undefined
+      ? {}
+      : {
           hooks: {
+            ...input.hooks,
             ...(deviceInstructions || browserInstructions
               ? {
                   SubagentStart: [
@@ -2936,8 +2973,7 @@ export function makeClaudeQueryOptions(input: {
               : {}),
             ...(input.onStop === undefined ? {} : { Stop: [{ hooks: [input.onStop] }] }),
           },
-        }
-      : {}),
+        }),
     ...(pluginDirectories.length === 0
       ? {}
       : { plugins: pluginDirectories.map((path) => ({ type: "local" as const, path })) }),
@@ -6526,6 +6562,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
   yield* mcpSessions.showsApprovalRequests(adapterOptions.instanceId);
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const serverSettings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
+  const animaRuntime = yield* Effect.serviceOption(AnimaRuntime.AnimaRuntime);
   const { attachmentsDir, fileSystem, path, random, idAllocator, queryRunner } = adapterOptions;
   const loadModelCatalog = (
     adapterOptions.modelCatalog ?? Effect.succeed(BUNDLED_CLAUDE_MODEL_CATALOG)
@@ -15560,6 +15597,13 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             onElicitation,
             onStop,
             supportedDialogKinds: ["resume_return"],
+            ...(Option.isNone(animaRuntime) || turnInput.appThread.animaName == null
+              ? {}
+              : {
+                  hooks: makeClaudeAnimaHooks((call) =>
+                    runPromise(animaRuntime.value.preTool({ threadId: turnInput.threadId, call })),
+                  ),
+                }),
             ...(appendSystemPromptFileText === undefined ? {} : { appendSystemPromptFileText }),
             ...(toolSearchOverride === undefined ? {} : { toolSearchOverride }),
             claudeInChrome,
