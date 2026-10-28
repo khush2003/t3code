@@ -100,6 +100,7 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`recurring`,
     msg({ context: "settings search keyword" })`webhook`,
   ],
+  SettingsAnimas: ["anima", "identity", "persona", "breath", "roster"],
   SettingsProjectOverview: [
     msg({ context: "settings search keyword" })`project`,
     msg({ context: "settings search keyword" })`overview`,

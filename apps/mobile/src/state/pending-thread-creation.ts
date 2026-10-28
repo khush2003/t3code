@@ -170,8 +170,11 @@ export function pendingThreadCreationShell(
   if (!creation || !modelSelection) {
     return null;
   }
-  return sharedPendingThreadCreationShell(
-    { ...message, modelSelection, creation },
-    deriveUnsentThreadTitle(message, resolve),
-  );
+  return {
+    ...sharedPendingThreadCreationShell(
+      { ...message, modelSelection, creation },
+      deriveUnsentThreadTitle(message, resolve),
+    ),
+    animaName: creation.animaName ?? null,
+  };
 }
