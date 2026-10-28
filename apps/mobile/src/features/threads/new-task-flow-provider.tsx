@@ -11,6 +11,7 @@ import type { MessageResolver } from "../../i18n/messages";
 import * as Dialog from "../../components/ui/Dialog";
 import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 
+import type { AnimaName } from "@t3tools/contracts/anima";
 import { type EnvironmentId, CommandId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { repositoryGroupingKeyOf } from "@t3tools/contracts/environment";
 import type { ProviderOptionSelection } from "@t3tools/contracts/model";
@@ -172,6 +173,7 @@ type NewTaskFlowContextValue = {
   readonly availableBranches: ReadonlyArray<VcsRef>;
   readonly currentCheckoutBranchName: string | null;
   readonly runtimeMode: RuntimeMode;
+  readonly animaName: AnimaName | null;
   readonly expandedProvider: string | null;
   readonly environments: ReadonlyArray<{
     readonly environmentId: EnvironmentId;
@@ -231,6 +233,7 @@ type NewTaskFlowContextValue = {
   readonly setSubmitting: (value: boolean) => void;
   readonly loadBranches: () => void;
   readonly setRuntimeMode: (value: RuntimeMode) => void;
+  readonly setAnimaName: (value: AnimaName | null) => void;
   readonly setSelectedModelOptions: (
     value: ReadonlyArray<ProviderOptionSelection> | undefined,
   ) => void;
@@ -283,6 +286,7 @@ export function NewTaskFlowProvider(
     draftKey: activeDraftKey,
     submitting,
     expandedProvider,
+    anima,
   } = flowState;
   // Continuations read the flow at use time, with the route's draft applied.
   const readFlow = (): NewTaskFlowState => {
@@ -814,6 +818,16 @@ export function NewTaskFlowProvider(
     };
   };
 
+  const animaName =
+    anima !== null && anima.environmentId === selectedEnvironmentId ? anima.name : null;
+  const setAnimaName = (name: AnimaName | null) =>
+    updateFlow({
+      anima:
+        name === null || selectedEnvironmentId === null
+          ? null
+          : { environmentId: selectedEnvironmentId, name },
+    });
+
   const buildPendingTaskMessage = (
     metadata: TurnCommandMetadata,
     options?: { readonly currentCheckoutBranch?: string | null },
@@ -882,6 +896,7 @@ export function NewTaskFlowProvider(
           ? { captain: true }
           : {}),
         ...(draft.group ? { group: draft.group } : {}),
+        ...(animaName === null ? {} : { animaName }),
       },
       sourceDraftKey: selectedProjectDraftKey,
       createdAt: metadata.createdAt,
@@ -1003,6 +1018,7 @@ export function NewTaskFlowProvider(
     availableBranches,
     currentCheckoutBranchName,
     runtimeMode,
+    animaName,
     expandedProvider,
     environments,
     selectedProject,
@@ -1048,6 +1064,7 @@ export function NewTaskFlowProvider(
     },
     loadBranches,
     setRuntimeMode,
+    setAnimaName,
     setSelectedModelOptions,
     setExpandedProvider: (value: string | null) => updateFlow({ expandedProvider: value }),
   } satisfies NewTaskFlowContextValue;

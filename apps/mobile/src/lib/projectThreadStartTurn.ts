@@ -1,3 +1,4 @@
+import type { AnimaName } from "@t3tools/contracts/anima";
 import { CommandId, MessageId, ThreadId, type ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
 import type { OrchestrationMessageContext } from "@t3tools/contracts/composerContext";
@@ -38,6 +39,7 @@ export interface ProjectThreadStartTurnSpec {
   readonly captain?: boolean;
   /** The group the new thread starts in. */
   readonly group?: ThreadGroup;
+  readonly animaName?: AnimaName;
 }
 
 export function buildProjectThreadStartTurnInput(
@@ -73,6 +75,7 @@ export function buildProjectThreadStartTurnInput(
         interactionMode: spec.interactionMode,
         branch: spec.branch,
         worktreePath: isWorktree ? null : spec.worktreePath,
+        ...(spec.animaName === undefined ? {} : { animaName: spec.animaName }),
         createdAt: spec.createdAt,
         ...(spec.captain ? { captain: true } : {}),
         ...(spec.group ? { group: spec.group } : {}),

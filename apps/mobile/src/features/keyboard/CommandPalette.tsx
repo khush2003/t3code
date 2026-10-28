@@ -422,6 +422,13 @@ export function CommandPalette(props: {
         run: () => navigation.navigate("Wrapped"),
       },
       {
+        key: "animas",
+        kind: "action",
+        title: "Animas",
+        searchTerms: ["anima", "identity", "breath", "roster"],
+        run: () => openSettings(navigation, "SettingsAnimas"),
+      },
+      {
         key: "usage",
         kind: "action",
         title: gt({ context: "command, opens usage settings" })`Usage`,

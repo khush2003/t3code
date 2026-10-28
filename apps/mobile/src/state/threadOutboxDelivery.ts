@@ -1310,6 +1310,7 @@ export function createThreadOutboxDelivery(): {
                 ),
               }
             : {}),
+          ...(creation.animaName === undefined ? {} : { animaName: creation.animaName }),
         },
         m,
       ),

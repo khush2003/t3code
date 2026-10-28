@@ -3,6 +3,7 @@ import {
   clampFileAttachmentUploadBytes,
   fileAttachmentTooLargeMessage,
 } from "@t3tools/client-runtime/state/attachments";
+import { AnimaName, type AnimaName as AnimaNameType } from "@t3tools/contracts/anima";
 import {
   CommandId,
   EnvironmentId,
@@ -62,6 +63,7 @@ const QueuedThreadCreationSchema = Schema.Struct({
   startsFromRepositoryDefaults: Schema.optional(Schema.Boolean),
   captain: Schema.optional(Schema.Boolean),
   group: Schema.optional(ThreadGroup),
+  animaName: Schema.optional(AnimaName),
 });
 
 export const QueuedThreadMessageSchema = Schema.Struct({
@@ -105,6 +107,7 @@ export interface QueuedThreadCreation {
   readonly captain?: boolean;
   /** The group the new thread joins, as the draft stored it. */
   readonly group?: ThreadGroup;
+  readonly animaName?: AnimaNameType;
 }
 
 export interface QueuedThreadMessage {
