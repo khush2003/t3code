@@ -66,6 +66,7 @@ const layerNoAnimaWake = Layer.succeed(
     prepare: () => Effect.succeed({ status: "failed" as const }),
     take: () => Effect.succeed({ status: "failed" as const }),
     refresh: () => Effect.succeed(""),
+    recall: () => Effect.succeed(""),
   }),
 );
 
