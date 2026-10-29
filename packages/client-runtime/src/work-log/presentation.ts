@@ -822,6 +822,7 @@ function summaryActionPriority(action: ToolGroupAction | T3McpToolSummaryAction)
     case "mcp-server-remove":
     case "anima-policy":
     case "anima-attach":
+    case "anima-clinic":
     case "attachment-prepare":
     case "attachment-discard":
     case "attachment-send":
