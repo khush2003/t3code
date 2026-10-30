@@ -147,10 +147,12 @@ import { SettingsTextGeneratorRouteScreen } from "./features/settings/SettingsTe
 import { SettingsUsageSourceRouteScreen } from "./features/settings/SettingsUsageSourceRouteScreen";
 import { SettingsToolsServerRouteScreen } from "./features/settings/SettingsToolsServerRouteScreen";
 import { SettingsToolsRouteScreen } from "./features/settings/SettingsToolsRouteScreen";
+import { SettingsAnimaDetailRouteScreen } from "./features/animas/AnimaDetailScreen";
 import {
-  SettingsAnimaDetailRouteScreen,
-  SettingsAnimasRouteScreen,
-} from "./features/settings/SettingsAnimasRouteScreen";
+  SettingsAnimaLibraryEntryRouteScreen,
+  SettingsAnimaLibraryRouteScreen,
+} from "./features/animas/AnimaLibraryScreen";
+import { SettingsAnimasRouteScreen } from "./features/animas/AnimasOverviewScreen";
 import {
   ScheduledTaskModelPickerRouteScreen,
   ScheduledTaskBranchPickerRouteScreen,
@@ -499,6 +501,14 @@ const SETTINGS_SCREENS = {
   SettingsAnimaDetail: createNativeStackScreen({
     screen: SettingsAnimaDetailRouteScreen,
     options: { ...SETTINGS_PAGE_OPTIONS, title: "Anima" },
+  }),
+  SettingsAnimaLibrary: createNativeStackScreen({
+    screen: SettingsAnimaLibraryRouteScreen,
+    options: { ...SETTINGS_PAGE_OPTIONS, title: "Library" },
+  }),
+  SettingsAnimaLibraryEntry: createNativeStackScreen({
+    screen: SettingsAnimaLibraryEntryRouteScreen,
+    options: { ...SETTINGS_PAGE_OPTIONS, title: "Library entry" },
   }),
   SettingsScheduledTaskNew: createNativeStackScreen({
     screen: SettingsScheduledTaskNewRouteScreen,
