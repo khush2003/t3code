@@ -196,6 +196,8 @@ import * as SourceControlRepositoryService from "../src/sourceControl/SourceCont
 import * as SourceControlSignIn from "../src/sourceControl/SourceControlSignIn.ts";
 import * as StorageCleanup from "../src/storageCleanup.ts";
 import * as AnalyticsService from "../src/telemetry/AnalyticsService.ts";
+import * as AnimaRuntime from "../src/anima/AnimaRuntime.ts";
+import * as BotService from "../src/bots/BotService.ts";
 import * as TerminalManager from "../src/terminal/Manager.ts";
 import * as TextGenerators from "../src/textGeneration/TextGenerators.ts";
 import * as TriageService from "../src/triage/TriageService.ts";
@@ -1321,6 +1323,8 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
         Layer.mock(AcpRegistrySessions.AcpRegistrySessions)({}),
         Layer.mock(AgentSessionImporter.AgentSessionImporter)({}),
         Layer.mock(AgentSessionScanner.AgentSessionScanner)({}),
+        Layer.mock(AnimaRuntime.AnimaRuntime)({}),
+        Layer.mock(BotService.BotService)({}),
         Layer.mock(AnalyticsService.AnalyticsService)({
           record: () => Effect.succeed(false),
           recordOwners: () => Effect.void,

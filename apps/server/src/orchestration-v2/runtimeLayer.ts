@@ -1,4 +1,5 @@
 import * as WorktreeBranchSync from "./WorktreeBranchSync.ts";
+import * as BotBoards from "../bots/BotBoards.ts";
 import * as GuestShareService from "../guest/GuestShareService.ts";
 import * as UsageLimitRecoveryWorker from "./UsageLimitRecoveryWorker.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
@@ -213,6 +214,7 @@ const layerProviderTurnStartServiceProvided = ProviderTurnStartService.layer.pip
       layerThreadWorktreeRestore,
       layerThreadAnimaWake,
       AnimaRuntime.layer,
+      BotBoards.layerProvided,
     ),
   ),
 );

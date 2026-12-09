@@ -337,7 +337,9 @@ function CleanupResults({
                 : entry.path?.split(/[\\/]/).findLast(Boolean)) ?? gt`Worktrees`)
             : entry.kind === "logs"
               ? gt`Rotated logs`
-              : gt`Browser artifacts`;
+              : entry.kind === "tool-output"
+                ? gt`Old tool output`
+                : gt`Browser artifacts`;
         return (
           <SettingsRow
             key={`${entry.path ?? entry.kind}:${entry.threadId ?? index}`}
@@ -385,13 +387,21 @@ function CleanupResults({
                 <span className="text-xs text-muted-foreground">
                   {[
                     entry.kind !== "worktree" && entry.files !== null
-                      ? gt`${plural(
-                          { count: entry.files },
-                          {
-                            one: part`${{ formatted: entry.files.toLocaleString(locale) }} file`,
-                            other: part`${{ formatted: entry.files.toLocaleString(locale) }} files`,
-                          },
-                        )}`
+                      ? entry.kind === "tool-output"
+                        ? gt`${plural(
+                            { count: entry.files },
+                            {
+                              one: part`${{ formatted: entry.files.toLocaleString(locale) }} tool call`,
+                              other: part`${{ formatted: entry.files.toLocaleString(locale) }} tool calls`,
+                            },
+                          )}`
+                        : gt`${plural(
+                            { count: entry.files },
+                            {
+                              one: part`${{ formatted: entry.files.toLocaleString(locale) }} file`,
+                              other: part`${{ formatted: entry.files.toLocaleString(locale) }} files`,
+                            },
+                          )}`
                       : null,
                     entry.bytes !== null ? formatBytes(entry.bytes) : null,
                   ]

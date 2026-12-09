@@ -31,6 +31,7 @@ import { useV2ItemSupport } from "../../state/v2ItemSupport";
 import { TimelineRowCtx, TimelineRowActivityCtx, type TimelineRow } from "./timelineRowContext";
 import { MESSAGE_HEADING_LEVEL, MessageAuthorHeading } from "./TimelineRowParts";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { BotReplyInThreadButton, BotThreadMarker } from "../bots/BotChatThreads";
 
 export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {
   const ctx = use(TimelineRowCtx);
@@ -53,6 +54,11 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
         <MessageAuthorHeading>T3 Code</MessageAuthorHeading>
         <div
           data-thread-find-text="true"
+          className={
+            ctx.botThread
+              ? "w-fit max-w-4/5 rounded-2xl rounded-es-md bg-message px-3.5 py-2 text-message-foreground"
+              : undefined
+          }
           ref={readAloudHighlightRoot(readAloudId)}
           onMouseMove={(event) => hoverReadAloudWord(readAloudId, event.nativeEvent)}
           onMouseLeave={() => clearReadAloudHover(readAloudId)}
@@ -91,6 +97,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
             />
           </AssistantCitationSource>
         </div>
+        <BotThreadMarker messageId={row.message.id} align="start" />
         {!row.showAssistantMeta && row.projectedItem?.item.status === "interrupted" ? (
           <div className="mt-1.5 flex">
             <AssistantStatusBadge status="interrupted" />
@@ -246,6 +253,7 @@ function AssistantMessageMeta({
       {projectedItem && projectedItem.item.status !== "completed" ? (
         <AssistantStatusBadge status={projectedItem.item.status} />
       ) : null}
+      {message.streaming ? null : <BotReplyInThreadButton messageId={message.id} />}
       <AssistantCopyButton
         message={message}
         showCopyButton={showCopyButton}

@@ -1460,7 +1460,7 @@ export function sortSidebarV2ProjectGroups<
 ): TProject[] {
   return sortLogicalProjectsForSidebar(
     projects,
-    filterVisibleThreadListThreads(threads, { delegatedUnderParent }),
+    filterVisibleThreadListThreads(threads, { delegatedUnderParent, hideBots: true }),
     sortOrder,
   );
 }

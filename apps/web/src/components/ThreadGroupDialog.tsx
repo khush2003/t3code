@@ -64,7 +64,11 @@ export function ungrouped(threads: readonly Thread[]): GroupChange[] {
 export function joinableGroups(threads: readonly Thread[]): ThreadGroup[] | null {
   if (!threads.every((thread) => readEnvironmentThreadGroupsEnabled(thread.environmentId)))
     return null;
-  return [...threadGroups(filterVisibleThreadListThreads(readThreadShells())).values()]
+  return [
+    ...threadGroups(
+      filterVisibleThreadListThreads(readThreadShells(), { hideBots: true }),
+    ).values(),
+  ]
     .map((members) => members[0]!.group!)
     .filter((group) => threads.some((thread) => thread.group?.id !== group.id))
     .toSorted((a, b) => a.name.localeCompare(b.name));
@@ -105,6 +109,7 @@ function ThreadGroupDialog({ request }: { request: Request }) {
   const shells = useThreadShells();
   const all = filterVisibleThreadListThreads(shells, {
     delegatedUnderParent: useDelegatedUnderParent(),
+    hideBots: true,
   });
   const groups = [...threadGroups(all).values()].map((members) => members[0]!.group!);
   const [name, setName] = useState(request.kind === "rename" ? request.group.name : "");

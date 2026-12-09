@@ -1961,16 +1961,10 @@ export function summarizeT3ToolCalls(
       const count = selected.length;
       label = done
         ? resolve(
-            msg(
-              "{count, plural, one {Listed animas {count} time} other {Listed animas {count} times}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Listed animas ${{ count }} time`, other: part`Listed animas ${{ count }} times` })}`,
           )
         : resolve(
-            msg(
-              "{count, plural, one {Tried to list animas {count} time} other {Tried to list animas {count} times}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Tried to list animas ${{ count }} time`, other: part`Tried to list animas ${{ count }} times` })}`,
           );
       break;
     }
@@ -1978,15 +1972,10 @@ export function summarizeT3ToolCalls(
       const count = countEntities(entityIds("name"));
       label = done
         ? resolve(
-            msg("{count, plural, one {Read {count} anima} other {Read {count} animas}}", {
-              count,
-            }),
+            msg`${plural({ count }, { one: part`Read ${{ count }} anima`, other: part`Read ${{ count }} animas` })}`,
           )
         : resolve(
-            msg(
-              "{count, plural, one {Tried to read {count} anima} other {Tried to read {count} animas}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Tried to read ${{ count }} anima`, other: part`Tried to read ${{ count }} animas` })}`,
           );
       break;
     }
@@ -1994,16 +1983,10 @@ export function summarizeT3ToolCalls(
       const count = selected.length;
       label = done
         ? resolve(
-            msg(
-              "{count, plural, one {Updated anima policy {count} time} other {Updated anima policy {count} times}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Updated anima policy ${{ count }} time`, other: part`Updated anima policy ${{ count }} times` })}`,
           )
         : resolve(
-            msg(
-              "{count, plural, one {Tried to update anima policy {count} time} other {Tried to update anima policy {count} times}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Tried to update anima policy ${{ count }} time`, other: part`Tried to update anima policy ${{ count }} times` })}`,
           );
       break;
     }
@@ -2011,16 +1994,10 @@ export function summarizeT3ToolCalls(
       const count = selected.length;
       label = done
         ? resolve(
-            msg(
-              "{count, plural, one {Attached an anima to a project {count} time} other {Attached an anima to a project {count} times}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Attached an anima to a project ${{ count }} time`, other: part`Attached an anima to a project ${{ count }} times` })}`,
           )
         : resolve(
-            msg(
-              "{count, plural, one {Tried to attach an anima to a project {count} time} other {Tried to attach an anima to a project {count} times}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Tried to attach an anima to a project ${{ count }} time`, other: part`Tried to attach an anima to a project ${{ count }} times` })}`,
           );
       break;
     }
@@ -2028,16 +2005,10 @@ export function summarizeT3ToolCalls(
       const count = selected.length;
       label = done
         ? resolve(
-            msg(
-              "{count, plural, one {Chose an anima's look {count} time} other {Chose an anima's look {count} times}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Chose an anima's look ${{ count }} time`, other: part`Chose an anima's look ${{ count }} times` })}`,
           )
         : resolve(
-            msg(
-              "{count, plural, one {Tried to choose an anima's look {count} time} other {Tried to choose an anima's look {count} times}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Tried to choose an anima's look ${{ count }} time`, other: part`Tried to choose an anima's look ${{ count }} times` })}`,
           );
       break;
     }
@@ -2045,16 +2016,10 @@ export function summarizeT3ToolCalls(
       const count = selected.length;
       label = done
         ? resolve(
-            msg(
-              "{count, plural, one {Read anima inboxes {count} time} other {Read anima inboxes {count} times}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Read anima inboxes ${{ count }} time`, other: part`Read anima inboxes ${{ count }} times` })}`,
           )
         : resolve(
-            msg(
-              "{count, plural, one {Tried to read anima inboxes {count} time} other {Tried to read anima inboxes {count} times}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Tried to read anima inboxes ${{ count }} time`, other: part`Tried to read anima inboxes ${{ count }} times` })}`,
           );
       break;
     }
@@ -2062,16 +2027,10 @@ export function summarizeT3ToolCalls(
       const count = selected.length;
       label = done
         ? resolve(
-            msg(
-              "{count, plural, one {Messaged animas {count} time} other {Messaged animas {count} times}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Messaged animas ${{ count }} time`, other: part`Messaged animas ${{ count }} times` })}`,
           )
         : resolve(
-            msg(
-              "{count, plural, one {Tried to message animas {count} time} other {Tried to message animas {count} times}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Tried to message animas ${{ count }} time`, other: part`Tried to message animas ${{ count }} times` })}`,
           );
       break;
     }
@@ -2079,16 +2038,10 @@ export function summarizeT3ToolCalls(
       const count = selected.length;
       label = done
         ? resolve(
-            msg(
-              "{count, plural, one {Listed anima opens {count} time} other {Listed anima opens {count} times}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Listed anima opens ${{ count }} time`, other: part`Listed anima opens ${{ count }} times` })}`,
           )
         : resolve(
-            msg(
-              "{count, plural, one {Tried to list anima opens {count} time} other {Tried to list anima opens {count} times}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Tried to list anima opens ${{ count }} time`, other: part`Tried to list anima opens ${{ count }} times` })}`,
           );
       break;
     }
@@ -2096,16 +2049,10 @@ export function summarizeT3ToolCalls(
       const count = selected.length;
       label = done
         ? resolve(
-            msg(
-              "{count, plural, one {Updated anima opens {count} time} other {Updated anima opens {count} times}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Updated anima opens ${{ count }} time`, other: part`Updated anima opens ${{ count }} times` })}`,
           )
         : resolve(
-            msg(
-              "{count, plural, one {Tried to update anima opens {count} time} other {Tried to update anima opens {count} times}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Tried to update anima opens ${{ count }} time`, other: part`Tried to update anima opens ${{ count }} times` })}`,
           );
       break;
     }
@@ -2113,16 +2060,10 @@ export function summarizeT3ToolCalls(
       const count = selected.length;
       label = done
         ? resolve(
-            msg(
-              "{count, plural, one {Listed the anima library {count} time} other {Listed the anima library {count} times}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Listed the anima library ${{ count }} time`, other: part`Listed the anima library ${{ count }} times` })}`,
           )
         : resolve(
-            msg(
-              "{count, plural, one {Tried to list the anima library {count} time} other {Tried to list the anima library {count} times}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Tried to list the anima library ${{ count }} time`, other: part`Tried to list the anima library ${{ count }} times` })}`,
           );
       break;
     }
@@ -2130,16 +2071,10 @@ export function summarizeT3ToolCalls(
       const count = countEntities(entityIds("slug"));
       label = done
         ? resolve(
-            msg(
-              "{count, plural, one {Read {count} anima library entry} other {Read {count} anima library entries}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Read ${{ count }} anima library entry`, other: part`Read ${{ count }} anima library entries` })}`,
           )
         : resolve(
-            msg(
-              "{count, plural, one {Tried to read {count} anima library entry} other {Tried to read {count} anima library entries}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Tried to read ${{ count }} anima library entry`, other: part`Tried to read ${{ count }} anima library entries` })}`,
           );
       break;
     }
@@ -2147,16 +2082,10 @@ export function summarizeT3ToolCalls(
       const count = selected.length;
       label = done
         ? resolve(
-            msg(
-              "{count, plural, one {Recorded anima breaths {count} time} other {Recorded anima breaths {count} times}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Recorded anima breaths ${{ count }} time`, other: part`Recorded anima breaths ${{ count }} times` })}`,
           )
         : resolve(
-            msg(
-              "{count, plural, one {Tried to record anima breaths {count} time} other {Tried to record anima breaths {count} times}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Tried to record anima breaths ${{ count }} time`, other: part`Tried to record anima breaths ${{ count }} times` })}`,
           );
       break;
     }
@@ -2164,15 +2093,80 @@ export function summarizeT3ToolCalls(
       const count = countEntities(entityIds("name"));
       label = done
         ? resolve(
-            msg("{count, plural, one {Created {count} anima} other {Created {count} animas}}", {
-              count,
-            }),
+            msg`${plural({ count }, { one: part`Created ${{ count }} anima`, other: part`Created ${{ count }} animas` })}`,
           )
         : resolve(
-            msg(
-              "{count, plural, one {Tried to create {count} anima} other {Tried to create {count} animas}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Tried to create ${{ count }} anima`, other: part`Tried to create ${{ count }} animas` })}`,
+          );
+      break;
+    }
+    case "bot-board":
+      label = done ? resolve(msg("Read the board")) : resolve(msg("Tried to read the board"));
+      break;
+    case "bot-show":
+      label = done
+        ? resolve(msg("Put something on screen"))
+        : resolve(msg("Tried to put something on screen"));
+      break;
+    case "bot-item-save": {
+      const count = countEntities(
+        selected.map((call) => id(call.output?.id) ?? id(call.input?.id) ?? id(call.input?.title)),
+      );
+      label = done
+        ? resolve(
+            msg`${plural({ count }, { one: part`Saved ${{ count }} work item`, other: part`Saved ${{ count }} work items` })}`,
+          )
+        : resolve(
+            msg`${plural({ count }, { one: part`Tried to save ${{ count }} work item`, other: part`Tried to save ${{ count }} work items` })}`,
+          );
+      break;
+    }
+    case "bot-charter-set":
+      label = done
+        ? resolve(msg("Changed its charter"))
+        : resolve(msg("Tried to change its charter"));
+      break;
+    case "bot-recall":
+      label = done
+        ? resolve(msg("Looked back through its memory"))
+        : resolve(msg("Tried to look back through its memory"));
+      break;
+    case "bot-note-retire": {
+      const count = countEntities(entityIds("id"));
+      label = done
+        ? resolve(
+            msg`${plural({ count }, { one: part`Retired ${{ count }} note`, other: part`Retired ${{ count }} notes` })}`,
+          )
+        : resolve(
+            msg`${plural({ count }, { one: part`Tried to retire ${{ count }} note`, other: part`Tried to retire ${{ count }} notes` })}`,
+          );
+      break;
+    }
+    case "bot-tell": {
+      const bots = [...new Set(entityIds("bot").filter((bot) => bot !== undefined))];
+      if (bots.length === 1) {
+        const bot = bots[0]!;
+        label = done ? resolve(msg`Asked ${{ bot }}`) : resolve(msg`Tried to ask ${{ bot }}`);
+        break;
+      }
+      const count = Math.max(bots.length, 1);
+      label = done
+        ? resolve(
+            msg`${plural({ count }, { one: part`Asked ${{ count }} other bot`, other: part`Asked ${{ count }} other bots` })}`,
+          )
+        : resolve(
+            msg`${plural({ count }, { one: part`Tried to ask ${{ count }} other bot`, other: part`Tried to ask ${{ count }} other bots` })}`,
+          );
+      break;
+    }
+    case "bot-file-give": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural({ count }, { one: part`Handed over ${{ count }} file`, other: part`Handed over ${{ count }} files` })}`,
+          )
+        : resolve(
+            msg`${plural({ count }, { one: part`Tried to hand over ${{ count }} file`, other: part`Tried to hand over ${{ count }} files` })}`,
           );
       break;
     }
@@ -2180,16 +2174,10 @@ export function summarizeT3ToolCalls(
       const count = countEntities(entityIds("name"));
       label = done
         ? resolve(
-            msg(
-              "{count, plural, one {Checked the health of {count} anima} other {Checked the health of {count} animas}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Checked the health of ${{ count }} anima`, other: part`Checked the health of ${{ count }} animas` })}`,
           )
         : resolve(
-            msg(
-              "{count, plural, one {Tried to check the health of {count} anima} other {Tried to check the health of {count} animas}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Tried to check the health of ${{ count }} anima`, other: part`Tried to check the health of ${{ count }} animas` })}`,
           );
       break;
     }

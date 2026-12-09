@@ -19,6 +19,7 @@ import * as Hex from "effect/encoding/Hex";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as DiskGuard from "../../../diskGuard.ts";
 import { OrchestratorRuntimeModeAboveCeilingError } from "../../../orchestration-v2/Orchestrator.ts";
 import { outputRequestProblem } from "../../../orchestration-v2/runOutput.ts";
 import * as ThreadImportService from "../../../orchestration-v2/ThreadImportService.ts";
@@ -451,6 +452,18 @@ const launchesThread = McpToolAccess.startsThreads(
               }),
           ),
         );
+      // Agents make worktrees unattended; keep them from filling the disk.
+      if (!replaying && strategy?.type === "worktree")
+        yield* DiskGuard.DiskGuard.pipe(
+          Effect.flatMap((guard) => guard.ensureRoomForWorktree),
+          Effect.mapError(
+            (error) =>
+              new OrchestratorMcpFailure({
+                code: "orchestration_error",
+                message: `${error.message} No thread was created. Tell the user.`,
+              }),
+          ),
+        );
       // A caller outside a thread has nothing to inherit, so it starts with the
       // project's effective defaults, as the composer does. Its mode stays
       // within the ceiling it was approved with.
@@ -521,8 +534,10 @@ const launchesThread = McpToolAccess.startsThreads(
         createdBy: "agent",
         creationSource: "mcp",
         ...(linkOrigin === undefined ? {} : { linkOrigin }),
-        // Kept only alongside linkOrigin: thread.create drops it otherwise.
-        ...(input.delegatedFrom === undefined ? {} : { delegatedFrom: input.delegatedFrom }),
+        // Only a linked environment's call may name the parent it delegated from.
+        ...(linkOrigin === undefined || input.delegatedFrom === undefined
+          ? {}
+          : { delegatedFrom: input.delegatedFrom }),
         // A link's word for it, like `delegatedFrom`: nothing else may name a run.
         ...(linkOrigin === undefined || input.workflowRun === undefined
           ? {}

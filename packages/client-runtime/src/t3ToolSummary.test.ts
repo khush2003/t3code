@@ -7,6 +7,32 @@ function completed(input: unknown, output?: unknown): T3ToolSummaryCall {
 }
 
 describe("summarizeT3ToolCalls", () => {
+  it("says what a bot did in the words its person uses", () => {
+    expect(summarizeT3ToolCalls("bot-board", [completed({})]).label).toBe("Read the board");
+    expect(
+      summarizeT3ToolCalls("bot-tell", [
+        completed({ bot: "rover", message: "a" }),
+        completed({ bot: "rover", message: "b" }),
+      ]).label,
+    ).toBe("Asked rover");
+    expect(
+      summarizeT3ToolCalls("bot-tell", [completed({ bot: "rover" }), completed({ bot: "scout" })])
+        .label,
+    ).toBe("Asked 2 other bots");
+    // Saving one item twice is one item.
+    expect(
+      summarizeT3ToolCalls("bot-item-save", [
+        completed({ title: "Posters" }, { id: "item:1" }),
+        completed({ id: "item:1", nextStep: "wait" }, { id: "item:1" }),
+        completed({ title: "Video" }, { id: "item:2" }),
+      ]).label,
+    ).toBe("Saved 2 work items");
+    expect(
+      summarizeT3ToolCalls("bot-file-give", [{ input: {}, output: undefined, outcome: "failed" }])
+        .label,
+    ).toBe("Tried to hand over 1 file");
+  });
+
   it("excludes failed and unfinished sends even if the provider reports completed", () => {
     const calls: T3ToolSummaryCall[] = [
       completed({ threadId: "success" }, { messageId: "ok", threadId: "success" }),

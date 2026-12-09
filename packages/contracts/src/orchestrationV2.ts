@@ -632,6 +632,8 @@ export const OrchestrationV2AppThread = Schema.Struct({
   guestShare: Schema.optional(Schema.NullOr(ThreadGuestShare)),
   pinnedAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   autoSettleDisabledAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
+  /** A bot: it talks to people and delegates, and runs no tools of its own. Fixed at creation. */
+  bot: Schema.optional(Schema.Boolean),
   /** Active anima identity; its wake payload is injected as context on the next provider turn until `animaWokenAt` is set. */
   animaName: Schema.optional(Schema.NullOr(AnimaName)),
   /** Set when the first wake was delivered; from then on `animaName` is locked and cannot change or clear. */
@@ -2677,6 +2679,7 @@ export const OrchestrationV2ThreadShell = Schema.Struct({
   limitRecovery: Schema.optional(Schema.NullOr(OrchestrationV2LimitRecovery)),
   pinnedAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   autoSettleDisabledAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
+  bot: Schema.optional(Schema.Boolean),
   animaName: Schema.optional(Schema.NullOr(AnimaName)),
   animaWokenAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   pinOrderKey: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),
@@ -2726,6 +2729,9 @@ export const OrchestrationV2ThreadShellPatch = Schema.Struct({
   linkOrigin: OrchestrationV2ThreadShell.fields.linkOrigin,
   delegatedFrom: OrchestrationV2ThreadShell.fields.delegatedFrom,
   workflowRun: OrchestrationV2ThreadShell.fields.workflowRun,
+  bot: OrchestrationV2ThreadShell.fields.bot,
+  animaName: OrchestrationV2ThreadShell.fields.animaName,
+  animaWokenAt: OrchestrationV2ThreadShell.fields.animaWokenAt,
   handoff: OrchestrationV2ThreadShell.fields.handoff,
   latestRunId: Schema.optionalKey(OrchestrationV2ThreadShell.fields.latestRunId),
   latestRunRequestedAt: OrchestrationV2ThreadShell.fields.latestRunRequestedAt,
@@ -3697,6 +3703,7 @@ export const OrchestrationV2Command = Schema.Union([
     delegatedFrom: Schema.optional(OrchestrationV2DelegatedFrom),
     /** Only the server sets this, for a thread that is a workflow run's agent step. */
     workflowRun: Schema.optional(OrchestrationV2WorkflowOrigin),
+    bot: Schema.optional(Schema.Boolean),
     animaName: Schema.optional(Schema.NullOr(AnimaName)),
     importedNativeThread: Schema.optional(
       Schema.Struct({
@@ -4642,6 +4649,7 @@ export const OrchestrationV2ThreadLaunchInput = Schema.Struct({
   modelSelection: ModelSelection,
   runtimeMode: RuntimeMode,
   interactionMode: ProviderInteractionMode,
+  bot: Schema.optional(Schema.Boolean),
   animaName: Schema.optional(Schema.NullOr(AnimaName)),
   workspaceStrategy: OrchestrationV2ThreadLaunchWorkspaceStrategy,
   /** The group a new thread starts in. Ignored for an existing thread or while Thread groups is off. */

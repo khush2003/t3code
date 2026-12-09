@@ -240,5 +240,6 @@ export function fromRunner(
     generateThreadTitle,
     generateReviewGuide,
     generateTranscriptionPostProcessing,
+    generateStructured: (input) => run({ operation: "generateStructured", ...input }),
   } satisfies ProviderTextGeneration;
 }

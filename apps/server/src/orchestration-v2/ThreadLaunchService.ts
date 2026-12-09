@@ -117,6 +117,7 @@ export interface ThreadLaunchInput {
   readonly runtimeMode: RuntimeMode;
   readonly interactionMode: ProviderInteractionMode;
   readonly toolOverrides?: ThreadToolOverrides;
+  readonly bot?: boolean | undefined;
   readonly animaName?: AnimaName | null | undefined;
   /** The group a new thread starts in. */
   readonly group?: ThreadGroup;
@@ -142,12 +143,7 @@ export interface ThreadLaunchInput {
 
 type PreparationInput = Pick<
   ThreadLaunchInput,
-  | "commandId"
-  | "projectId"
-  | "workspaceStrategy"
-  | "initialMessage"
-  | "linkOrigin"
-  | "animaName"
+  "commandId" | "projectId" | "workspaceStrategy" | "initialMessage" | "linkOrigin" | "animaName"
 > & {
   readonly reusedWorktree?: { readonly baseRef: string };
   /** Set when an agent asked for this run, with the thread it asked from if it has one. */
@@ -1666,6 +1662,7 @@ const make = Effect.gen(function* () {
                 ...(input.toolOverrides === undefined
                   ? {}
                   : { toolOverrides: input.toolOverrides }),
+                ...(input.bot === true ? { bot: true } : {}),
                 ...(input.animaName == null ? {} : { animaName: input.animaName }),
                 ...(input.group === undefined ? {} : { group: input.group }),
                 ...(input.importedNativeThread === undefined
@@ -1760,8 +1757,10 @@ const make = Effect.gen(function* () {
           Option.isSome(launchReceipt) &&
           workspaceStrategy.type === "worktree" &&
           committedThread.worktreePath === null;
+        // A bot waits for its first message; its wake runs then, so it shows no setup until asked.
         const shouldSchedule =
-          runId !== null || Option.isNone(launchReceipt) || resumesEmptyWorktree;
+          runId !== null ||
+          (input.bot !== true && (Option.isNone(launchReceipt) || resumesEmptyWorktree));
         if (shouldSchedule && (yield* reservePreparation(input.commandId))) {
           yield* Effect.gen(function* () {
             // An overlapping retry may have bound a worktree and released the reservation

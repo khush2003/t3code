@@ -35,6 +35,7 @@ import {
   threadGroupDestinations,
   withoutRemovedCheckout,
 } from "./Sidebar.logic";
+import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import {
   activeThreadSortKey,
@@ -80,6 +81,23 @@ describe("deleteSelectedThreadEntries", () => {
       deletedThreadKeys: new Set(["one", "two", "three"]),
       firstFailure: null,
     });
+  });
+});
+
+describe("sidebar thread lists", () => {
+  it("keeps bots out of the thread lists, since they have their own section", () => {
+    const lineage = { parentThreadId: null, relationshipToParent: null, rootThreadId: "t" };
+    const thread = {
+      archivedAt: null,
+      environmentId: "e",
+      id: "t",
+      lineage,
+      projectId: "p",
+    } as never as Parameters<typeof filterVisibleThreadListThreads>[0][number];
+    expect(filterVisibleThreadListThreads([thread], { hideBots: true })).toHaveLength(1);
+    expect(
+      filterVisibleThreadListThreads([{ ...thread, bot: true }], { hideBots: true }),
+    ).toHaveLength(0);
   });
 });
 

@@ -45,6 +45,8 @@ Enable automatic cleanup in **Settings → Worktrees → Cleanup** (off by defau
 - **Scratch folders**: Inactive and settled rules also apply to [no-project scratch folders](./thread-sidebar.md#start-without-a-project) (skipped if they contain a Git repo or enabled scheduled task). Because scratch files aren't in Git, deleted files cannot be recovered.
 - **Manual run**: Click **Delete now** to run rules immediately and inspect what was removed, kept, or orphaned (untracked folders are listed but never auto-deleted).
 - **Captures and logs**: Browser captures and rotated logs have separate machine-wide retention periods.
+- **Bot and linked-machine threads**: Threads a bot or a linked machine delegated run unattended, so when their project sets no rules their worktrees are removed 3 days after their last activity or once merged, and never while they have local changes. Set the project to **Off** to keep them. 14 days after such a thread was last active, long tool output in it (command output, file contents a tool wrote) is cut to its start and end. Messages stay whole.
+- **Low disk space**: Before an agent makes a worktree, the machine checks its free disk space. Below a tenth of the disk, kept between 10 and 20 GB, it runs cleanup first, and if that is not enough it refuses the worktree and says so instead of filling the disk.
 
 ## Keep the default branch current
 

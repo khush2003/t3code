@@ -3,7 +3,8 @@ import { WorkerPoolManager } from "@pierre/diffs/worker";
 import DiffsWorker from "@pierre/diffs/worker/worker.js?worker";
 import * as Schema from "effect/Schema";
 import { T } from "gt-react";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { use, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { FixedAppearance } from "../hooks/fixedAppearance";
 import { getRenderedAppearance, subscribeRenderedAppearance } from "../hooks/useTheme";
 import { resolveDiffThemeName } from "../lib/diffRendering";
 import { PREFERRED_HIGHLIGHTER } from "../lib/syntaxHighlighting";
@@ -159,6 +160,11 @@ export function useDiffWorkerPool() {
 
 export function DiffWorkerPoolProvider({ children }: { children?: ReactNode }) {
   const workerPool = useDiffWorkerPool();
+  // The shared workers colour code for the app's own appearance, so a part of the page that keeps
+  // one look in every theme colours its code on the main thread instead.
+  if (use(FixedAppearance) !== null) {
+    return <WorkerPoolContext value={undefined}>{children}</WorkerPoolContext>;
+  }
 
   return (
     <WorkerPoolContext value={workerPool}>

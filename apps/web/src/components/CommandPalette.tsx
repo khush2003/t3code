@@ -80,7 +80,7 @@ import {
   PaletteIcon,
   RotateCcwIcon,
   SettingsIcon,
-  SparklesIcon,
+  FlameIcon,
   MonitorIcon,
   PinIcon,
   PinOffIcon,
@@ -1779,10 +1779,10 @@ function OpenCommandPaletteDialog(props: {
       kind: "action",
       value: "action:anima-breathe",
       searchTerms: ["anima", "breathe", "breath", "identity", name],
-      title: "Breathe now",
+      title: gt`Breathe now`,
       description: activeAnimaBreath.isPending
-        ? `${name} is already breathing`
-        : `Ask ${name} to record a breath`,
+        ? gt`${{ name }} is already breathing`
+        : gt`Ask ${{ name }} to record a breath`,
       disabled: !activeAnimaBreath.canBreathe || activeAnimaBreath.isPending,
       icon: <WindIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
@@ -1794,9 +1794,9 @@ function OpenCommandPaletteDialog(props: {
       kind: "action",
       value: "action:anima-open",
       searchTerms: ["anima", "open", "identity", name],
-      title: "Open anima",
+      title: gt`Open anima`,
       description: name,
-      icon: <SparklesIcon className={ITEM_ICON_CLASS} />,
+      icon: <FlameIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         await navigate({ to: "/anima", search: { environmentId, anima: name } });
       },
@@ -2035,8 +2035,8 @@ function OpenCommandPaletteDialog(props: {
     kind: "action",
     value: "action:animas",
     searchTerms: ["anima", "animas", "identity", "world", "yard", "roster", "breath", "agents"],
-    title: "Open animas",
-    icon: <SparklesIcon className={ITEM_ICON_CLASS} />,
+    title: gt`Open animas`,
+    icon: <FlameIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
       await navigate({ to: "/anima" });
     },

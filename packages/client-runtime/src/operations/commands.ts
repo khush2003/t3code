@@ -895,7 +895,8 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
       (existingThread !== undefined && input.modelSelection !== undefined
         ? { ...existingThread, modelSelection: input.modelSelection }
         : (yield* getProjection(input.threadId, { fields: [] })).thread);
-    const animaName = thread.animaName;
+    // A thread that already exists keeps the anima the server has for it.
+    const animaName = "animaName" in thread ? thread.animaName : undefined;
     const workspaceStrategy =
       prepareWorktree !== undefined
         ? {

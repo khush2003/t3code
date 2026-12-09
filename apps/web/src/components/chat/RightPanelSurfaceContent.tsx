@@ -16,6 +16,8 @@ import { lazy, Suspense } from "react";
 import { LinkedThreadPane } from "./LinkedThreadPane";
 import SideThreadPane from "./SideThreadPane";
 import { ThreadSubagentsPanel } from "./ThreadSubagentsPanel";
+import BotThreadPane from "../bots/BotThreadPane";
+import { isBotThreadId } from "../bots/botView";
 import type { ComposerImageAttachment, DraftId } from "../../composerDraftStore";
 import type { ShortcutMatchContext } from "../../keybindings";
 import { trackRequiredChunkLoad } from "../../lib/chunkReloadGuard";
@@ -263,6 +265,17 @@ export function RightPanelSurfaceContent(props: {
     case "subagents":
       return <ThreadSubagentsPanel key={scopedThreadKey(threadRef)} threadRef={threadRef} />;
     case "thread":
+      // A bot's thread opens here too: it is a conversation beside the main one, and closes like one.
+      if (isBotThreadId(surface.threadId))
+        return (
+          <BotThreadPane
+            key={surface.id}
+            parentRef={threadRef}
+            threadId={surface.threadId}
+            parentPanel={props.sideChatParentPanel}
+            onClose={() => onCloseSurface(surface)}
+          />
+        );
       // Not lazy: revealing a suspended tiptap editor tears down its view and crashes the composer.
       return (
         <SideThreadPane

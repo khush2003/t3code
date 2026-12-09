@@ -23,6 +23,7 @@ import { OpenInPicker } from "./OpenInPicker";
 import { ThreadDetailsMachineLoad } from "./ThreadDetailsMachineLoad";
 import { ThreadAutomationsPanel } from "./ThreadAutomationsPanel";
 import { ThreadAnimaRows } from "./ThreadAnimaRows";
+import { BotPanel } from "../bots/BotPanel";
 import { ThreadRelationshipsPanel } from "./ThreadRelationshipsControl";
 import { ThreadRepositorySections } from "./ThreadRepositorySections";
 import { ThreadServersPanel } from "./ThreadServersPanel";
@@ -65,6 +66,8 @@ interface ThreadDetailsPanelProps extends Pick<
   projectId: ProjectId;
   worktreePath: string | null;
   isServerThread: boolean;
+  /** A bot has no checkout: its board takes the place of the workspace and Git rows. */
+  bot?: boolean;
   draftId?: DraftId;
   composerDraftTarget: ComposerThreadTarget;
   activeProjectName: string | undefined;
@@ -187,17 +190,22 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
       }}
     >
       {(density) => {
+        // A bot has no checkout, and its card is the bot itself: what waits, what runs, its files.
+        if (props.bot === true && !props.draftId)
+          return <BotPanel environmentId={props.environmentId} threadId={props.threadId} />;
         // Section flags follow the rows that will render, so no empty section steals the divider rule.
+        const works = props.bot !== true;
         const show = {
           environment: density === "full" && visible.environment,
-          openIn: density !== "essential" && visible.openIn && props.showOpenInPicker,
-          scripts: visible.scripts && props.activeProjectScripts !== undefined,
-          anima: density !== "essential",
-          branch: offersGit && folderIsRepo && visible.branch,
+          openIn: works && density !== "essential" && visible.openIn && props.showOpenInPicker,
+          scripts: works && visible.scripts && props.activeProjectScripts !== undefined,
+          anima: works && density !== "essential",
+          branch: works && offersGit && folderIsRepo && visible.branch,
           // Without a branch selector, linked pull requests still need somewhere to show.
-          pullRequests: !(offersGit && folderIsRepo) && visible.branch,
+          pullRequests: works && !(offersGit && folderIsRepo) && visible.branch,
           // A plain folder that tracks repositories is not asked to become one itself.
           git:
+            works &&
             offersGit &&
             props.activeProjectName !== undefined &&
             (folderIsRepo || (!tracksFolders && taskFolder === null)) &&
@@ -303,7 +311,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
             />
           ) : null,
           servers:
-            density === "full" && !props.draftId && visible.servers ? (
+            works && density === "full" && !props.draftId && visible.servers ? (
               <ThreadServersPanel environmentId={props.environmentId} threadId={props.threadId} />
             ) : null,
           automations:
@@ -318,7 +326,8 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
               <ThreadRelationshipsPanel
                 environmentId={props.environmentId}
                 threadId={props.threadId}
-                showLineage={visible.lineage}
+                // A bot's tasks are on its board.
+                showLineage={works && visible.lineage}
                 showSideChats={visible.sideChats}
               />
             ) : null,
